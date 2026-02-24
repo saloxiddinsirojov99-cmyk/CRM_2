@@ -1,21 +1,16 @@
 import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { PrismaService } from 'src/core/database/prisma.service';
-import { JwtModule } from '@nestjs/jwt';
-import { ConfigModule, ConfigService } from '@nestjs/config';
 
 @Module({
   imports: [
-    ConfigModule,
-    JwtModule.registerAsync({
-      imports: [ConfigModule],
-      useFactory: async (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET') || 'shaftoli',
-        signOptions: { expiresIn: '1h' }, 
-      }),
-      inject: [ConfigService],
-    }),
+    JwtModule.register({
+  global: true,
+  secret: process.env.JWT_SECRET,
+  signOptions: { expiresIn: '1h' },
+}),
   ],
   controllers: [AuthController],
   providers: [AuthService, PrismaService],

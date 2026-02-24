@@ -1,25 +1,16 @@
-import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
-import { ApiTags,  ApiResponse, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
+import { Controller, Post, Body } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
-import { UserDto } from './dto/user.dto';  
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private authService: AuthService) {}
 
-  @ApiBearerAuth('access-token')
   @Post('login')
-  @HttpCode(HttpStatus.OK)
-  @ApiBody({ type: LoginDto })
-  @ApiResponse({ 
-    status: 200, 
-    description: 'Muvaffaqiyatli login', 
-    type: UserDto
-  })
-  @ApiResponse({ status: 401, description: 'Notogri email yoki parol' })
-  async login(@Body() body: { email: string; password: string }) {
-  return this.authService.login(body.email, body.password);
-}
+  @ApiOperation({ summary: 'Superadmin/Admin' })
+  async login(@Body() dto: LoginDto) {
+    return this.authService.login(dto);
+  }
 }

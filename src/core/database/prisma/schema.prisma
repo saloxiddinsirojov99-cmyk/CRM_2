@@ -84,9 +84,10 @@ model Teacher {
   first_name String
   last_name  String
   password   String
-  phone      String   @unique
+  phone      String?  @unique
   email      String   @unique
-  address    String
+  isActive   Boolean  @default(true)
+  address    String?  
   photo      String?
   status     Status   @default(active)
   created_at DateTime @default(now())
@@ -114,6 +115,7 @@ model Room {
   name       String   @unique
   created_at DateTime @default(now())
   update_at  DateTime @default(now())
+  isActive Boolean @default(true)
   groups     Group[]
 }
 

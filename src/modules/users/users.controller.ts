@@ -19,8 +19,6 @@ import {
   ApiBody,
   ApiOperation,
   ApiCreatedResponse,
-  ApiOkResponse,
-  ApiNotFoundResponse,
   ApiForbiddenResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';

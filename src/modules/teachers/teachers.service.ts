@@ -6,49 +6,44 @@ import { join } from 'path';
 import * as fs from 'fs/promises';
 import { randomUUID } from 'crypto';
 import { extname } from 'path';
+import { AuthService } from '../auth/auth.service';
 
 @Injectable()
 export class TeachersService {
-  constructor(private prisma: PrismaService) {}
-
+  constructor(
+  private prisma: PrismaService,
+  private authService: AuthService,  
+) {}
   private async saveFile(file: Express.Multer.File | null): Promise<string | null> {
-    if (!file) return null;
-
-    const uploadDir = join(process.cwd(), 'uploads', 'teachers');
-    await fs.mkdir(uploadDir, { recursive: true });
-
-    const fileName = `${randomUUID()}${extname(file.originalname)}`;
-    const filePath = join(uploadDir, fileName);
-
-    await fs.writeFile(filePath, file.buffer);
-
-    return `/modules/teachers/${fileName}`;
-  }
-
-  async create(dto: CreateTeacherDto, photo?: Express.Multer.File) {
-    const existing = await this.prisma.teacher.findFirst({
-      where: {
-        OR: [{ email: dto.email }, { phone: dto.phone }],
-      },
-    });
-
-    if (existing) {
-      throw new ConflictException('Email yoki telefon raqami allaqachon mavjud');
+      if (!file) return null;
+  
+      const uploadDir = join(process.cwd(), 'modules', 'teachers');
+      await fs.mkdir(uploadDir, { recursive: true });
+  
+      const fileName = `${randomUUID()}${extname(file.originalname)}`;
+      const filePath = join(uploadDir, fileName);
+  
+      await fs.writeFile(filePath, file.buffer);
+  
+      return `/modules/teachers/${fileName}`;
     }
 
-    let photoUrl: string | null = null;
-    if (photo) {
-      photoUrl = await this.saveFile(photo);
-    }
+  async create(dto: CreateTeacherDto) {
+    const hashedPassword = await this.authService.hashPassword(dto.password);
 
-    return this.prisma.teacher.create({
+    const teacher = await this.prisma.teacher.create({
       data: {
-        ...dto,
-        password: dto.password,
-        photo: photoUrl,
-        status: dto.status || 'active',
+        first_name: dto.firstName,
+        last_name: dto.lastName,
+        email: dto.email,
+        password: hashedPassword,
+        phone: dto.phone ?? null,
+        address: dto.address ?? null,
+        photo: dto.photo,
       },
     });
+
+    return { id: teacher.id, email: teacher.email, message: 'Teacher yaratildi' };
   }
 
   async findAll() {
@@ -115,14 +110,23 @@ export class TeachersService {
     });
   }
 
-  async remove(id: number) {
-    const teacher = await this.findOne(id);
-
-    if (teacher.photo) {
-      const filePath = join(process.cwd(), teacher.photo.replace(/^\//, ''));
-      await fs.unlink(filePath).catch(() => {});
-    }
-
-    return this.prisma.teacher.delete({ where: { id } });
+async remove(id: number) {
+  const existing = await this.prisma.teacher.findUnique({ where: { id } });
+  if (!existing) {
+    throw new NotFoundException(`ID ${id} bolgan oqituvchi topilmadi`);
   }
+  await this.prisma.teacher.update({
+    where: { id },
+    data: {
+      isActive: false,
+      update_at: new Date(), 
+    },
+  });
+
+  return {
+    message: `Oqituvchi (ID: ${id}, ${existing.first_name} ${existing.last_name}) toxtatildi`,
+    id,
+    wasActive: existing.isActive,
+  };
+}
 }

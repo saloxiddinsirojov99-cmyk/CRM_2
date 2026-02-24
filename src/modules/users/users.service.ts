@@ -23,7 +23,7 @@ export class UsersService {
 
   await fs.writeFile(filePath, file.buffer);
 
-  return `/uploads/users/${fileName}`;
+  return `/modules/users/${fileName}`;
 }
 
   async create(createUserDto: CreateUserDto, photoFile?: Express.Multer.File) {
